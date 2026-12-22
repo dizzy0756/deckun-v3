@@ -34,12 +34,6 @@ def list_products(
     )
 
 
-@router.get("/products/{slug}", response_model=ProductDetailRead)
-def get_product(request: Request, slug: str, db: Session = Depends(get_db)):
-    service = CatalogueService(db)
-    return service.get_product_by_slug(slug, str(request.base_url).rstrip('/'))
-
-
 @router.get("/products/{slug}/og", response_class=HTMLResponse)
 def product_og_page(slug: str, db: Session = Depends(get_db)):
     service = CatalogueService(db)
@@ -84,3 +78,9 @@ def product_og_page(slug: str, db: Session = Depends(get_db)):
 </html>"""
 
     return HTMLResponse(content=html)
+
+
+@router.get("/products/{slug}", response_model=ProductDetailRead)
+def get_product(request: Request, slug: str, db: Session = Depends(get_db)):
+    service = CatalogueService(db)
+    return service.get_product_by_slug(slug, str(request.base_url).rstrip('/'))
