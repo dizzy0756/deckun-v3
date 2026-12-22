@@ -13,7 +13,7 @@ export async function renderContact(app) {
   const get = (key, fallback = '') => content?.[key]?.text_value || fallback;
 
   const email = get('contact.email', 'hello@deckun.in');
-  const phoneRaw = get('contact.phone', '+91 90000 00000');
+  const phoneRaw = get('contact.phone', '+91 70052 86053');
   const phoneHref = 'tel:' + phoneRaw.replace(/[^\d+]/g, '');
 
   const instaRaw = get('contact.instagram', 'deckun');
@@ -23,7 +23,12 @@ export async function renderContact(app) {
     : `https://instagram.com/${instaHandle}`;
 
   const whatsappNumber = phoneRaw.replace(/[^\d]/g, '');
-  const whatsappUrl = whatsappNumber ? `https://wa.me/${whatsappNumber}` : 'https://wa.me/';
+  const whatsappUrl = (() => {
+    if (!whatsappNumber) return 'https://wa.me/';
+    const link = `${window.location.origin}/#products`;
+    const text = `Hi! I'd like to place an order with you. ${link}`;
+    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`;
+  })();
 
   app.innerHTML = `
     <section class="section">

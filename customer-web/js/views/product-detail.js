@@ -5,6 +5,25 @@ const rupee = (price) => {
   return "₹" + price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
+const WHATSAPP_NUMBER = (() => {
+  try {
+    const meta = document.querySelector('meta[name="whatsapp-number"]');
+    const raw = meta && meta.content ? meta.content.trim() : '';
+    const digits = raw.replace(/[^\d]/g, '');
+    return digits ? `+${digits.replace(/^0+/, '')}` : '';
+  } catch (e) {
+    return '';
+  }
+})();
+
+// Open a WhatsApp chat pre-filled with an "I want to buy" message containing the product page link.
+function whatsappBuyHref(product) {
+  const price = product.base_price != null ? product.base_price : product.price;
+  const link = `${window.location.origin}/#products/${encodeURIComponent(product.slug)}`;
+  const text = `Hi! I want to buy ${product.name} (${rupee(price)}) from ${link}`;
+  return `https://wa.me/${WHATSAPP_NUMBER || ''}?text=${encodeURIComponent(text)}`;
+}
+
 // Helper: set or create a meta tag
 function setMeta(name, value, attr = 'name') {
   let el = document.querySelector(`meta[${attr}="${name}"]`);
@@ -150,7 +169,7 @@ export async function renderProductDetail(app, slug) {
             </div>
             <div style="display:flex; flex-direction:column; gap:0.75rem;">
               <button id="add-cart" class="btn btn-primary" style="width:100%;">Add to Cart</button>
-              <a href="https://wa.me/?text=${encodeURIComponent('Hi, I want to buy: ' + product.name + ' - https://deckun.in/#products/' + product.slug)}" target="_blank" class="btn btn-outline" style="width:100%; text-align:center;">Buy via WhatsApp</a>
+              <a href="${whatsappBuyHref(product)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="width:100%; text-align:center;">Buy via WhatsApp</a>
             </div>
           </div>
         </div>

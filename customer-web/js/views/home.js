@@ -14,7 +14,7 @@ export async function renderHome(app) {
 
   // Data for the featured slide and the wholesale slide
   let product = null;
-  let phone = "+91 90000 00000";
+  let phone = "+91 70052 86053";
 
   try {
     let featured = await api.get("/catalogue/products?featured=true&limit=1");
@@ -37,7 +37,11 @@ export async function renderHome(app) {
 
   const phoneDigits = phone.replace(/[^\d]/g, "");
   const telHref = `tel:+${phoneDigits}`;
-  const waHref = phoneDigits ? `https://wa.me/${phoneDigits}` : "https://wa.me/";
+  const waHref = (() => {
+    const productLink = `${window.location.origin}/#products`;
+    const text = `Hi! I'd like to place an order with you. ${productLink}`;
+    return `https://wa.me/${phoneDigits}?text=${encodeURIComponent(text)}`;
+  })();
 
   const productImage =
     (product && (product.primary_image_url ||

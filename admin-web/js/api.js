@@ -75,6 +75,11 @@ export const api = {
   delete(path, body = null) {
     return this.request(path, { method: "DELETE", body });
   },
+  upload(path, file) {
+    const fd = new FormData();
+    fd.append("file", file);
+    return this.request(path, { method: "POST", body: fd });
+  },
 };
 
 export function showLoading(show = true) {
