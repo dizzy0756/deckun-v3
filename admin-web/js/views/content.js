@@ -279,15 +279,16 @@ export async function render() {
   });
 
   load();
+  bindLogoUpload();
 }
 
 /* ---- Site logo upload (R2 / object storage) ---- */
-(function bindLogoUpload() {
+function bindLogoUpload() {
   const input = document.getElementById("logo-input");
   const uploadBtn = document.getElementById("logo-upload");
   const statusEl = document.getElementById("logo-status");
   const current = document.getElementById("logo-current");
-  if (!input || !uploadBtn) {
+  if (!input || !uploadBtn || !statusEl || !current) {
     console.warn("[logo] upload controls not found");
     return;
   }
@@ -338,7 +339,7 @@ export async function render() {
   });
 
   refreshCurrent();
-})();
+}
 
 function escapeHtml(text) {
   const div = document.createElement("div");
