@@ -16,12 +16,15 @@ const WHATSAPP_NUMBER = (() => {
   }
 })();
 
-// Open a WhatsApp chat pre-filled with an "I want to buy" message containing the product page link.
+// Open a WhatsApp chat pre-filled with the product page link.
+// The link uses a path-based URL (/products/slug) so WhatsApp's crawler
+// fetches it and the Cloudflare Pages Function serves the product's
+// og:image (product image) instead of the hero image.
 function whatsappBuyHref(product) {
   const price = product.base_price != null ? product.base_price : product.price;
-  const link = `${window.location.origin}/#products/${encodeURIComponent(product.slug)}`;
-  const text = `Hi! I want to buy ${product.name} (${rupee(price)}) from ${link}`;
-  return `https://wa.me/${WHATSAPP_NUMBER || ''}?text=${encodeURIComponent(text)}`;
+  const link = `${window.location.origin}/products/${encodeURIComponent(product.slug)}`;
+  const text = `Hi! I want to buy ${product.name} (${rupee(price)})\n${link}`;
+  return `https://wa.me/${(WHATSAPP_NUMBER || '').replace(/^\+/, '')}?text=${encodeURIComponent(text)}`;
 }
 
 // Helper: set or create a meta tag
@@ -169,7 +172,7 @@ export async function renderProductDetail(app, slug) {
             </div>
             <div style="display:flex; flex-direction:column; gap:0.75rem;">
               <button id="add-cart" class="btn btn-primary" style="width:100%;">Add to Cart</button>
-              <a href="${whatsappBuyHref(product)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="width:100%; text-align:center;">Buy via WhatsApp</a>
+              <button id="whatsapp-buy" class="btn btn-outline" style="width:100%; text-align:center;" onclick="window.location.href='${whatsappBuyHref(product)}'">Buy via WhatsApp</button>
             </div>
           </div>
         </div>

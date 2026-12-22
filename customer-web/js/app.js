@@ -103,6 +103,16 @@ async function router() {
   appEl.innerHTML = '<div class="loading">Loading...</div>';
   
   try {
+    // Handle direct path-based product URLs (e.g. /products/slug from WhatsApp)
+    if (!hash || hash === '#home' || hash === '#') {
+      const pathname = window.location.pathname;
+      const productMatch = pathname.match(/^\/products\/([^/]+)$/);
+      if (productMatch) {
+        await renderProductDetail(appEl, productMatch[1]);
+        return;
+      }
+    }
+
     if (hash.startsWith('#home') || hash === '#' || hash === '') {
       restoreDefaultMeta();
       await renderHome(appEl);
@@ -194,6 +204,10 @@ async function applySiteLogo() {
     document.querySelectorAll('img[data-site-logo]').forEach((img) => {
       img.src = url;
     });
+    const favicon = document.getElementById('site-favicon');
+    const touchIcon = document.getElementById('site-apple-touch-icon');
+    if (favicon) favicon.href = url;
+    if (touchIcon) touchIcon.href = url;
   } catch (e) {
     /* keep bundled logo */
   }

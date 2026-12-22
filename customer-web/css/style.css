@@ -452,7 +452,8 @@ button {
   overflow: hidden;
   border: 1px solid var(--color-border);
   background: var(--color-surface-alt);
-  aspect-ratio: 4/3;
+  aspect-ratio: 1 / 1;
+  max-height: 55vh;
 }
 
 .gallery-main {
@@ -561,7 +562,8 @@ button {
 
 @media (min-width: 768px) {
   .product-gallery {
-    aspect-ratio: 3/2;
+    aspect-ratio: 4 / 3;
+    max-height: 60vh;
   }
 
   .gallery-main-img {
