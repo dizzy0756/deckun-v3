@@ -287,9 +287,13 @@ export async function render() {
   const uploadBtn = document.getElementById("logo-upload");
   const statusEl = document.getElementById("logo-status");
   const current = document.getElementById("logo-current");
-  if (!input || !uploadBtn) return;
+  if (!input || !uploadBtn) {
+    console.warn("[logo] upload controls not found");
+    return;
+  }
 
-  const apiBase = "";
+  const apiBase = (document.querySelector('meta[name="api-base"]')?.content || "").replace(/\/+$/, "");
+  console.info("[logo] api base:", apiBase, "| token:", !!localStorage.getItem("admin_token"));
 
   const refreshCurrent = async () => {
     try {
@@ -302,6 +306,7 @@ export async function render() {
         current.alt = "No logo set";
       }
     } catch (e) {
+      console.warn("[logo] refresh failed:", e.message);
       /* keep bundled logo */
     }
   };
@@ -323,8 +328,9 @@ export async function render() {
       statusEl.textContent = "Logo updated";
       input.value = "";
     } catch (e) {
+      console.error("[logo] upload failed:", e);
       statusEl.style.color = "var(--color-error)";
-      statusEl.textContent = "Failed: " + e.message;
+      statusEl.textContent = "Failed: " + (e.message || e);
     } finally {
       uploadBtn.disabled = false;
       uploadBtn.textContent = "Upload Logo";
