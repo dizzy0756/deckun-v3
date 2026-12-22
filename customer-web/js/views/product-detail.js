@@ -22,7 +22,9 @@ const WHATSAPP_NUMBER = (() => {
 // og:image (product image) instead of the hero image.
 function whatsappBuyHref(product) {
   const price = product.base_price != null ? product.base_price : product.price;
-  const link = `${window.location.origin}/products/${encodeURIComponent(product.slug)}`;
+  const meta = document.querySelector('meta[name="api-base"]');
+  const apiBase = (meta && meta.content ? meta.content.trim() : 'http://127.0.0.1:65433/api').replace(/\/+$/, '');
+  const link = `${apiBase}/catalogue/products/${encodeURIComponent(product.slug)}/og`;
   const text = `Hi! I want to buy ${product.name} (${rupee(price)})\n${link}`;
   return `https://wa.me/${(WHATSAPP_NUMBER || '').replace(/^\+/, '')}?text=${encodeURIComponent(text)}`;
 }
