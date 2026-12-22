@@ -39,8 +39,8 @@ def product_og_page(slug: str, db: Session = Depends(get_db)):
     service = CatalogueService(db)
     product = service.get_product_by_slug(slug)
 
-    raw_image = product.primary_image_url or ''
-    if not raw_image and product.images:
+    raw_image = ''
+    if product.images:
         raw_image = product.images[0].url
     if not raw_image:
         raw_image = 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1200&h=630&fit=crop'
