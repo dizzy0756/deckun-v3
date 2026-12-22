@@ -264,6 +264,9 @@ export async function render() {
       const logo = items.find((c) => c.content_key === "site.logo_url");
       if (logo && (logo.image_url || logo.text_value)) {
         current.src = logo.image_url || logo.text_value;
+      } else {
+        current.removeAttribute("src");
+        current.alt = "No logo set";
       }
     } catch (e) {
       /* keep bundled logo */
@@ -276,14 +279,12 @@ export async function render() {
       statusEl.textContent = "Choose an image first.";
       return;
     }
-    const fd = new FormData();
-    fd.append("file", file);
     uploadBtn.disabled = true;
     uploadBtn.textContent = "Uploading…";
     statusEl.style.color = "var(--color-text-muted)";
     statusEl.textContent = "Uploading…";
     try {
-      const updated = await api.upload("/api/admin/content/logo", fd);
+      const updated = await api.upload("/api/admin/content/logo", file);
       current.src = updated.image_url || updated.text_value;
       statusEl.style.color = "var(--color-success)";
       statusEl.textContent = "Logo updated";

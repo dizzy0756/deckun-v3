@@ -39,7 +39,10 @@ export const api = {
       opts.body = JSON.stringify(body);
     }
 
-    const resp = await fetch(url, opts);
+    const resp = await fetch(url, {
+      ...opts,
+      cache: opts.method === "GET" ? "no-store" : undefined,
+    });
 
     const contentType = resp.headers.get("content-type") || "";
     let data;
