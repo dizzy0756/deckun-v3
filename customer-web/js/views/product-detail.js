@@ -16,11 +16,14 @@ const WHATSAPP_NUMBER = (() => {
   }
 })();
 
-// Open a WhatsApp chat pre-filled with an "I want to buy" message containing the product page link.
+// Open a WhatsApp chat pre-filled with an "I want to buy" message containing
+// the product page link and the product image URL so WhatsApp previews the
+// product image instead of the hero image.
 function whatsappBuyHref(product) {
   const price = product.base_price != null ? product.base_price : product.price;
+  const productImage = product.primary_image_url ? resolveUrl(product.primary_image_url) : '';
   const link = `${window.location.origin}/#products/${encodeURIComponent(product.slug)}`;
-  const text = `Hi! I want to buy ${product.name} (${rupee(price)}) from ${link}`;
+  const text = `Hi! I want to buy ${product.name} (${rupee(price)})\n${productImage}\n${link}`;
   return `https://wa.me/${(WHATSAPP_NUMBER || '').replace(/^\+/, '')}?text=${encodeURIComponent(text)}`;
 }
 
