@@ -21,9 +21,14 @@ const WHATSAPP_NUMBER = (() => {
 // product image instead of the hero image.
 function whatsappBuyHref(product) {
   const price = product.base_price != null ? product.base_price : product.price;
-  const productImage = product.primary_image_url ? resolveUrl(product.primary_image_url) : '';
+  // Use the product image directly (resolveUrl prefixes the API domain, which is wrong
+  // for customer-web images). Relative URLs are made absolute against the storefront origin.
+  const productImage = product.primary_image_url || '';
+  const imageUrl = productImage && productImage.startsWith('/')
+    ? `${window.location.origin}${productImage}`
+    : productImage;
   const link = `${window.location.origin}/#products/${encodeURIComponent(product.slug)}`;
-  const text = `Hi! I want to buy ${product.name} (${rupee(price)})\n${productImage}\n${link}`;
+  const text = `Hi! I want to buy ${product.name} (${rupee(price)})\n${imageUrl}\n${link}`;
   return `https://wa.me/${(WHATSAPP_NUMBER || '').replace(/^\+/, '')}?text=${encodeURIComponent(text)}`;
 }
 
