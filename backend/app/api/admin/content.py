@@ -73,6 +73,45 @@ def update_content(
     return ContentService(db).update_content(key, payload)
 
 
+@router.post("/{key}/image", response_model=WebsiteContentRead)
+async def upload_content_image(
+    key: str,
+    request: Request,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    _admin=Depends(get_current_admin),
+):
+    """Replace an image content item with an uploaded file (stored in object storage)."""
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="File must be an image")
+
+    ext = os.path.splitext(file.filename or "image")[1].lower()
+    if ext not in ALLOWED_IMAGE_EXT:
+        raise HTTPException(status_code=400, detail="Unsupported image format")
+
+    contents = await file.read()
+    if len(contents) > MAX_LOGO_BYTES:
+        raise HTTPException(status_code=400, detail="Image must be 5MB or smaller")
+
+    unique_name = f"{uuid_lib.uuid4().hex}{ext}"
+    url = save_media(
+        contents,
+        unique_name,
+        "content",
+        file.content_type,
+        media_base_url(request),
+    )
+    row = ContentService(db).update_content(
+        key,
+        WebsiteContentUpdate(
+            content_type="image",
+            text_value=None,
+            image_url=url,
+        ),
+    )
+    return row
+
+
 @router.post("/logo", response_model=WebsiteContentRead)
 async def upload_logo(
     request: Request,

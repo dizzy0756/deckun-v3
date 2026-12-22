@@ -82,10 +82,11 @@ export async function render() {
     wrap.innerHTML = list.map((c) => {
       const isImage = c.content_type === "image" || (c.image_url && !c.text_value);
       const isBulkPhone = /bulk/i.test(c.content_key) && /phone|mobile|contact/i.test(c.content_key);
+      const heroImage = /hero.*image|site\.logo/i.test(c.content_key);
       return `
         <div class="card" data-key="${escapeHtml(c.content_key)}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.75rem;flex-wrap:wrap;">
-            <code style="font-weight:600;">${escapeHtml(c.content_key)}${isBulkPhone ? ' <span class="badge badge-active">Bulk order contact</span>' : ''}</code>
+            <code style="font-weight:600;">${escapeHtml(c.content_key)}${isBulkPhone ? ' <span class="badge badge-active">Bulk order contact</span>' : ''}${heroImage ? ' <span class="badge">Image</span>' : ''}</code>
             <div style="display:flex;gap:0.5rem;align-items:center;">
               <span class="badge ${c.is_active ? "badge-active" : "badge-inactive"}">
                 ${c.is_active ? "Visible" : "Hidden"}
@@ -99,7 +100,12 @@ export async function render() {
               <label>Image URL</label>
               <input type="url" class="form-control" data-field="image_url" value="${escapeHtml(c.image_url || "")}" placeholder="https://…" />
             </div>
-            ${c.image_url ? `<img src="${escapeHtml(c.image_url)}" alt="${escapeHtml(c.content_key)}" style="max-height:120px;border-radius:var(--radius);margin-bottom:0.75rem;" onerror="this.style.display='none'" />` : ""}
+            <div class="form-group">
+              <label>…or replace with a file (stored in object storage)</label>
+              <input type="file" class="form-control" data-upload="${escapeHtml(c.content_key)}" accept="image/*" />
+              <div data-upload-status="${escapeHtml(c.content_key)}" style="font-size:0.8rem;margin-top:0.25rem;min-height:1rem;"></div>
+            </div>
+            ${c.image_url ? `<img data-preview src="${escapeHtml(c.image_url)}" alt="${escapeHtml(c.content_key)}" style="max-height:120px;border-radius:var(--radius);margin-bottom:0.75rem;" onerror="this.style.display='none'" />` : ""}
           ` : `
             <div class="form-group">
               <label>Text Value${isBulkPhone ? " (bulk / wholesale order contact)" : ""}</label>
@@ -122,6 +128,33 @@ export async function render() {
       const saveBtn = card.querySelector('[data-action="save"]');
       const toggleBtn = card.querySelector('[data-action="toggle"]');
       const deleteBtn = card.querySelector('[data-action="delete"]');
+
+      /* Image upload: store in object storage and replace the URL field */
+      card.querySelectorAll('input[data-upload]').forEach((input) => {
+        input.addEventListener("change", async () => {
+          const file = input.files?.[0];
+          const statusEl = card.querySelector(`[data-upload-status="${key}"]`);
+          if (!file) return;
+          input.disabled = true;
+          statusEl.style.color = "var(--color-text-muted)";
+          statusEl.textContent = "Uploading…";
+          try {
+            const updated = await api.upload(`/api/admin/content/${encodeURIComponent(key)}/image`, file);
+            const urlInput = card.querySelector('input[data-field="image_url"]');
+            if (urlInput) urlInput.value = updated.image_url || updated.text_value || "";
+            const preview = card.querySelector("img[data-preview]");
+            if (preview) preview.src = updated.image_url || updated.text_value || "";
+            statusEl.style.color = "var(--color-success)";
+            statusEl.textContent = "Uploaded — click Save to apply";
+          } catch (e) {
+            statusEl.style.color = "var(--color-error)";
+            statusEl.textContent = "Failed: " + e.message;
+          } finally {
+            input.disabled = false;
+            input.value = "";
+          }
+        });
+      });
 
       saveBtn.addEventListener("click", async () => {
         saveBtn.disabled = true;
