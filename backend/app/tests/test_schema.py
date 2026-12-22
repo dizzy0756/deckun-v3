@@ -122,6 +122,16 @@ class TestStockConstraints:
 
 
 class TestUniqueConstraints:
+    def setup_method(self):
+        """Remove rows left committed by earlier tests (request handlers commit)."""
+        from sqlalchemy import text
+
+        from app.core.database import engine
+
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM admin_users"))
+            conn.execute(text("DELETE FROM users"))
+
     def test_duplicate_mobile_rejected(self, db):
         _create_user(db, mobile="9999999999")
         db.add(User(mobile_number="9999999999", password_hash="h", full_name="Dup"))
@@ -132,10 +142,14 @@ class TestUniqueConstraints:
     def test_duplicate_admin_email_rejected(self, db):
         db.add(AdminUser(email="admin@deckun.in", password_hash="h", full_name="A1"))
         db.flush()
-        db.add(AdminUser(email="admin@deckun.in", password_hash="h", full_name="A2"))
-        with pytest.raises(IntegrityError):
-            db.flush()
-        db.rollback()
+        try:
+            db.add(
+                AdminUser(email="admin@deckun.in", password_hash="h", full_name="A2")
+            )
+            with pytest.raises(IntegrityError):
+                db.flush()
+        finally:
+            db.rollback()
 
     def test_duplicate_order_number_rejected(self, db):
         user = _create_user(db)

@@ -50,6 +50,21 @@ export async function render() {
       <div id="content-list">
         <div class="loading">Loading…</div>
       </div>
+
+      <div class="card" id="logo-card" style="margin-top:1rem;">
+        <div class="card-header">Site Logo</div>
+        <p style="font-size:0.875rem;color:var(--color-text-muted);margin-bottom:0.75rem;">
+          Replaces the logo shown in the storefront and admin headers (stored in object storage and set as <code>site.logo_url</code>).
+        </p>
+        <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+          <img id="logo-current" src="../customer-web/images/logo.png" alt="Current logo" style="height:48px;object-fit:contain;border:1px solid var(--color-border);border-radius:var(--radius);padding:0.25rem;" />
+          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+            <input type="file" id="logo-input" accept="image/*" style="auto" />
+            <button class="btn btn-primary btn-sm" id="logo-upload">Upload Logo</button>
+            <span id="logo-status" style="font-size:0.875rem;"></span>
+          </div>
+        </div>
+      </div>
     </section>
   `;
 
@@ -66,10 +81,12 @@ export async function render() {
 
     wrap.innerHTML = list.map((c) => {
       const isImage = c.content_type === "image" || (c.image_url && !c.text_value);
+      const isBulkPhone = /bulk/i.test(c.content_key) && /phone|mobile|contact/i.test(c.content_key);
+      const heroImage = /hero.*image|site\.logo/i.test(c.content_key);
       return `
         <div class="card" data-key="${escapeHtml(c.content_key)}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.75rem;flex-wrap:wrap;">
-            <code style="font-weight:600;">${escapeHtml(c.content_key)}</code>
+            <code style="font-weight:600;">${escapeHtml(c.content_key)}${isBulkPhone ? ' <span class="badge badge-active">Bulk order contact</span>' : ''}${heroImage ? ' <span class="badge">Image</span>' : ''}</code>
             <div style="display:flex;gap:0.5rem;align-items:center;">
               <span class="badge ${c.is_active ? "badge-active" : "badge-inactive"}">
                 ${c.is_active ? "Visible" : "Hidden"}
@@ -83,10 +100,15 @@ export async function render() {
               <label>Image URL</label>
               <input type="url" class="form-control" data-field="image_url" value="${escapeHtml(c.image_url || "")}" placeholder="https://…" />
             </div>
-            ${c.image_url ? `<img src="${escapeHtml(c.image_url)}" alt="${escapeHtml(c.content_key)}" style="max-height:120px;border-radius:var(--radius);margin-bottom:0.75rem;" onerror="this.style.display='none'" />` : ""}
+            <div class="form-group">
+              <label>…or replace with a file (stored in object storage)</label>
+              <input type="file" class="form-control" data-upload="${escapeHtml(c.content_key)}" accept="image/*" />
+              <div data-upload-status="${escapeHtml(c.content_key)}" style="font-size:0.8rem;margin-top:0.25rem;min-height:1rem;"></div>
+            </div>
+            ${c.image_url ? `<img data-preview src="${escapeHtml(c.image_url)}" alt="${escapeHtml(c.content_key)}" style="max-height:120px;border-radius:var(--radius);margin-bottom:0.75rem;" onerror="this.style.display='none'" />` : ""}
           ` : `
             <div class="form-group">
-              <label>Text Value</label>
+              <label>Text Value${isBulkPhone ? " (bulk / wholesale order contact)" : ""}</label>
               <textarea class="form-control" data-field="text_value" rows="3">${escapeHtml(c.text_value || "")}</textarea>
             </div>
           `}
@@ -106,6 +128,33 @@ export async function render() {
       const saveBtn = card.querySelector('[data-action="save"]');
       const toggleBtn = card.querySelector('[data-action="toggle"]');
       const deleteBtn = card.querySelector('[data-action="delete"]');
+
+      /* Image upload: store in object storage and replace the URL field */
+      card.querySelectorAll('input[data-upload]').forEach((input) => {
+        input.addEventListener("change", async () => {
+          const file = input.files?.[0];
+          const statusEl = card.querySelector(`[data-upload-status="${key}"]`);
+          if (!file) return;
+          input.disabled = true;
+          statusEl.style.color = "var(--color-text-muted)";
+          statusEl.textContent = "Uploading…";
+          try {
+            const updated = await api.upload(`/api/admin/content/${encodeURIComponent(key)}/image`, file);
+            const urlInput = card.querySelector('input[data-field="image_url"]');
+            if (urlInput) urlInput.value = updated.image_url || updated.text_value || "";
+            const preview = card.querySelector("img[data-preview]");
+            if (preview) preview.src = updated.image_url || updated.text_value || "";
+            statusEl.style.color = "var(--color-success)";
+            statusEl.textContent = "Uploaded — click Save to apply";
+          } catch (e) {
+            statusEl.style.color = "var(--color-error)";
+            statusEl.textContent = "Failed: " + e.message;
+          } finally {
+            input.disabled = false;
+            input.value = "";
+          }
+        });
+      });
 
       saveBtn.addEventListener("click", async () => {
         saveBtn.disabled = true;
@@ -230,6 +279,66 @@ export async function render() {
   });
 
   load();
+  bindLogoUpload();
+}
+
+/* ---- Site logo upload (R2 / object storage) ---- */
+function bindLogoUpload() {
+  const input = document.getElementById("logo-input");
+  const uploadBtn = document.getElementById("logo-upload");
+  const statusEl = document.getElementById("logo-status");
+  const current = document.getElementById("logo-current");
+  if (!input || !uploadBtn || !statusEl || !current) {
+    console.warn("[logo] upload controls not found");
+    return;
+  }
+
+  const apiBase = (document.querySelector('meta[name="api-base"]')?.content || "").replace(/\/+$/, "");
+  console.info("[logo] api base:", apiBase, "| token:", !!localStorage.getItem("admin_token"));
+
+  const refreshCurrent = async () => {
+    try {
+      const items = await api.get("/api/admin/content/");
+      const logo = items.find((c) => c.content_key === "site.logo_url");
+      if (logo && (logo.image_url || logo.text_value)) {
+        current.src = logo.image_url || logo.text_value;
+      } else {
+        current.removeAttribute("src");
+        current.alt = "No logo set";
+      }
+    } catch (e) {
+      console.warn("[logo] refresh failed:", e.message);
+      /* keep bundled logo */
+    }
+  };
+
+  uploadBtn.addEventListener("click", async () => {
+    const file = input.files?.[0];
+    if (!file) {
+      statusEl.textContent = "Choose an image first.";
+      return;
+    }
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = "Uploading…";
+    statusEl.style.color = "var(--color-text-muted)";
+    statusEl.textContent = "Uploading…";
+    try {
+      const updated = await api.upload("/api/admin/content/logo", file);
+      current.src = updated.image_url || updated.text_value;
+      statusEl.style.color = "var(--color-success)";
+      statusEl.textContent = "Logo updated";
+      input.value = "";
+    } catch (e) {
+      console.error("[logo] upload failed:", e);
+      statusEl.style.color = "var(--color-error)";
+      statusEl.textContent = "Failed: " + (e.message || e);
+    } finally {
+      uploadBtn.disabled = false;
+      uploadBtn.textContent = "Upload Logo";
+    }
+  });
+
+  refreshCurrent();
 }
 
 function escapeHtml(text) {

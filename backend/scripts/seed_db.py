@@ -303,7 +303,19 @@ SAMPLE_CONTENT = [
     {
         "content_key": "contact.phone",
         "content_type": "text",
-        "text_value": "+91 90000 00000",
+        "text_value": "+91 70052 86053",
+        "is_active": True,
+    },
+    {
+        "content_key": "contact.whatsapp",
+        "content_type": "text",
+        "text_value": "+91 70052 86053",
+        "is_active": True,
+    },
+    {
+        "content_key": "contact.bulk_phone",
+        "content_type": "text",
+        "text_value": "+91 70052 86053",
         "is_active": True,
     },
     {
