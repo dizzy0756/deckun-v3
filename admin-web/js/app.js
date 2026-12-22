@@ -45,6 +45,10 @@ async function applySiteLogo() {
     document.querySelectorAll('img[data-site-logo]').forEach((img) => {
       img.src = url;
     });
+    const favicon = document.getElementById('site-favicon');
+    const touchIcon = document.getElementById('site-apple-touch-icon');
+    if (favicon) favicon.href = url;
+    if (touchIcon) touchIcon.href = url;
   } catch (e) {
     /* keep bundled logo */
   }
