@@ -26,13 +26,26 @@ export async function renderHome(app) {
     product = null;
   }
 
+  let heroImage = "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1200&h=800&fit=crop";
+  let heroTitle = "Experience Premium Outdoor Lifestyle";
+  let heroSubtitle =
+    "Helping you enjoy nature comfortably with gear built for adventure and designed for durability.";
+
   try {
     const content = await api.get("/content/");
     if (content && content["contact.phone"] && content["contact.phone"].text_value) {
       phone = content["contact.phone"].text_value;
     }
+    const hero = content && content["home.hero.image"];
+    if (hero && (hero.image_url || hero.text_value)) {
+      heroImage = hero.image_url || hero.text_value;
+    }
+    const title = content && content["home.hero.title"];
+    if (title && title.text_value) heroTitle = title.text_value;
+    const subtitle = content && content["home.hero.subtitle"];
+    if (subtitle && subtitle.text_value) heroSubtitle = subtitle.text_value;
   } catch (e) {
-    /* keep default */
+    /* keep defaults */
   }
 
   const phoneDigits = phone.replace(/[^\d]/g, "");
@@ -89,15 +102,15 @@ export async function renderHome(app) {
         <div class="hero-inner container">
           <div class="hero-content">
             <span class="hero-label">Deckun</span>
-            <h1>Experience Premium Outdoor Lifestyle</h1>
-            <p>Helping you enjoy nature comfortably with gear built for adventure and designed for durability.</p>
+            <h1>${escapeHtml(heroTitle)}</h1>
+            <p>${escapeHtml(heroSubtitle)}</p>
             <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
               <a href="#products" class="btn btn-primary">Browse Products</a>
               <a href="#about" class="btn btn-outline">Learn More</a>
             </div>
           </div>
           <div class="hero-image">
-            <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1200&h=800&fit=crop" alt="Outdoor adventure scene" loading="lazy" />
+            <img src="${escapeHtml(heroImage)}" alt="Outdoor adventure scene" loading="lazy" />
           </div>
         </div>
       </div>
