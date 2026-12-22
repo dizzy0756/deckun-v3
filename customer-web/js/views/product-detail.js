@@ -21,7 +21,7 @@ function whatsappBuyHref(product) {
   const price = product.base_price != null ? product.base_price : product.price;
   const link = `${window.location.origin}/#products/${encodeURIComponent(product.slug)}`;
   const text = `Hi! I want to buy ${product.name} (${rupee(price)}) from ${link}`;
-  return `https://wa.me/${WHATSAPP_NUMBER || ''}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${(WHATSAPP_NUMBER || '').replace(/^\+/, '')}?text=${encodeURIComponent(text)}`;
 }
 
 // Helper: set or create a meta tag
