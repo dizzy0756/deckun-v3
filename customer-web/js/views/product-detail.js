@@ -16,19 +16,14 @@ const WHATSAPP_NUMBER = (() => {
   }
 })();
 
-// Open a WhatsApp chat pre-filled with an "I want to buy" message containing
-// the product page link and the product image URL so WhatsApp previews the
-// product image instead of the hero image.
+// Open a WhatsApp chat pre-filled with the product page link.
+// The link uses a path-based URL (/products/slug) so WhatsApp's crawler
+// fetches it and the Cloudflare Pages Function serves the product's
+// og:image (product image) instead of the hero image.
 function whatsappBuyHref(product) {
   const price = product.base_price != null ? product.base_price : product.price;
-  // Use the product image directly (resolveUrl prefixes the API domain, which is wrong
-  // for customer-web images). Relative URLs are made absolute against the storefront origin.
-  const productImage = product.primary_image_url || '';
-  const imageUrl = productImage && productImage.startsWith('/')
-    ? `${window.location.origin}${productImage}`
-    : productImage;
-  const link = `${window.location.origin}/#products/${encodeURIComponent(product.slug)}`;
-  const text = `Hi! I want to buy ${product.name} (${rupee(price)})\n${imageUrl}\n${link}`;
+  const link = `${window.location.origin}/products/${encodeURIComponent(product.slug)}`;
+  const text = `Hi! I want to buy ${product.name} (${rupee(price)})\n${link}`;
   return `https://wa.me/${(WHATSAPP_NUMBER || '').replace(/^\+/, '')}?text=${encodeURIComponent(text)}`;
 }
 
