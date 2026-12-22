@@ -169,7 +169,7 @@ export async function renderProductDetail(app, slug) {
             </div>
             <div style="display:flex; flex-direction:column; gap:0.75rem;">
               <button id="add-cart" class="btn btn-primary" style="width:100%;">Add to Cart</button>
-              <a href="${whatsappBuyHref(product)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="width:100%; text-align:center;">Buy via WhatsApp</a>
+              <button id="whatsapp-buy" class="btn btn-outline" style="width:100%; text-align:center;" onclick="window.location.href='${whatsappBuyHref(product)}'">Buy via WhatsApp</button>
             </div>
           </div>
         </div>
